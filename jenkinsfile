@@ -1,61 +1,39 @@
 pipeline {
-
-    agent {
-        node {
-            label 'AGENT-01'
-        }
-    }
-
-    tools { 
-        maven 'maven3' 
-    }
-
-    options {
-        buildDiscarder logRotator( 
-                    daysToKeepStr: '15', 
-                    numToKeepStr: '10'
-            )
-    }
-
-    environment {
-        APP_NAME = "DCUBE_APP"
-        APP_ENV  = "DEV"
-    }
+    agent any
 
     stages {
-        
-        stage('Cleanup Workspace') {
+        stage('Checkout') {
             steps {
-                cleanWs()
-                sh """
-                echo "Cleaned Up Workspace for ${APP_NAME}"
-                """
+                git branch: 'main', url: 'https://github.com/user/repo.git'
             }
         }
 
-        stage('Code Checkout') {
+        stage('Build') {
             steps {
-                checkout([
-                    $class: 'GitSCM', 
-                    branches: [[name: '*/main']], 
-                    userRemoteConfigs: [[url: 'https://github.com/spring-projects/spring-petclinic.git']]
-                ])
+                sh 'mvn clean package'
             }
         }
 
-        stage('Code Build') {
+        stage('Test') {
             steps {
-                 sh 'mvn install -Dmaven.test.skip=true'
+                sh 'mvn test'
             }
         }
 
-        stage('Printing All Global Variables') {
+        stage('Deploy') {
             steps {
-                sh """
-                env
-                """
+                sh 'echo Deploying application...'
             }
         }
+    }
 
-    }   
+    post {
+        success {
+            echo 'Pipeline succeeded!'
+        }
+        failure {
+            echo 'Pipeline failed!'
+        }
+    }
 }
+
